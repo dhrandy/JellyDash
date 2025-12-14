@@ -1,0 +1,98 @@
+version: '3.8'
+
+services:
+  # Media Server Dashboard (Combined Frontend + Backend)
+  dashboard:
+    image: dhrandy/jellyflip:latest
+    container_name: media-dashboard
+    ports:
+      - "3000:3000"
+      - "3001:3001"
+    environment:
+      - NODE_ENV=production
+      - PORT=3001
+      - JWT_SECRET=${JWT_SECRET:-change-this-secret-in-production}
+      - SESSION_SECRET=${SESSION_SECRET:-change-this-session-secret}
+      - FRONTEND_URL=http://localhost:3000
+      - REACT_APP_API_URL=http://localhost:3001/api
+    volumes:
+      # Persist configuration
+      - ./data:/app/data
+    restart: unless-stopped
+    networks:
+      - media-dashboard
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:3001/api/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Demo Jellyfin Server (for testing)
+  jellyfin-demo:
+    image: jellyfin/jellyfin:latest
+    container_name: media-dashboard-jellyfin
+    ports:
+      - "8096:8096"
+    volumes:
+      - jellyfin-config:/config
+      - jellyfin-cache:/cache
+    restart: unless-stopped
+    networks:
+      - media-dashboard
+    profiles:
+      - demo  # Only start with --profile demo
+    depends_on:
+      - dashboard
+
+  # Demo Sonarr (for testing)
+  sonarr-demo:
+    image: linuxserver/sonarr:latest
+    container_name: media-dashboard-sonarr
+    ports:
+      - "8989:8989"
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=America/New_York
+    volumes:
+      - sonarr-config:/config
+    restart: unless-stopped
+    networks:
+      - media-dashboard
+    profiles:
+      - demo  # Only start with --profile demo
+
+  # Demo Radarr (for testing)
+  radarr-demo:
+    image: linuxserver/radarr:latest
+    container_name: media-dashboard-radarr
+    ports:
+      - "7878:7878"
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=America/New_York
+    volumes:
+      - radarr-config:/config
+    restart: unless-stopped
+    networks:
+      - media-dashboard
+    profiles:
+      - demo  # Only start with --profile demo
+
+networks:
+  media-dashboard:
+    driver: bridge
+
+volumes:
+  data:
+    driver: local
+  jellyfin-config:
+    driver: local
+  jellyfin-cache:
+    driver: local
+  sonarr-config:
+    driver: local
+  radarr-config:
+    driver: local

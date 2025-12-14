@@ -1,0 +1,40 @@
+version: '3.8'
+
+services:
+  # Media Server Dashboard
+  dashboard:
+    image: dhrandy/jellyflip:latest
+    container_name: jellyflip-dashboard
+    ports:
+      - "3000:3000"  # Frontend
+      - "3001:3001"  # Backend API
+    environment:
+      # Security - CHANGE THESE!
+      - JWT_SECRET=${JWT_SECRET:-please-change-this-secret}
+      - SESSION_SECRET=${SESSION_SECRET:-please-change-this-session-secret}
+      
+      # Configuration
+      - NODE_ENV=production
+      - PORT=3001
+      - FRONTEND_URL=http://localhost:3000
+      - REACT_APP_API_URL=http://localhost:3001/api
+    volumes:
+      # Persist configuration and data
+      - ./data:/app/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:3001/api/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    networks:
+      - media-dashboard
+
+networks:
+  media-dashboard:
+    driver: bridge
+
+volumes:
+  data:
+    driver: local
